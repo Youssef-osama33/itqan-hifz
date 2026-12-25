@@ -98,7 +98,7 @@ export default function App() {
           {page === 'qiraat' && <Qiraat/>}
           {page === 'tajweed' && <Tajweed completed={data.tajweedCompleted} onToggle={toggleTajweed}/>}
           {page === 'audio' && <Audio/>}
-          {page === 'settings' && <Settings data={data} onReset={resetData}/>}
+          {page === 'settings' && <Settings data={data} onReset={resetData} onImport={setData}/>}
         </div>
         <footer className="app-footer"><span>رفيق القرآن © {new Date().getFullYear()}</span><span>بُني ليكون معينًا على الحفظ والإتقان</span></footer>
       </main>
