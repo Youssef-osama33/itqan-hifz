@@ -358,3 +358,13 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .setup-links { flex-direction: column; }
   .setup-links .button { justify-content: center; }
 }
+
+/* Quran reader and backup improvements */
+.quran-controls{display:grid;grid-template-columns:minmax(180px,1fr) minmax(220px,1.4fr) minmax(150px,.8fr);gap:16px;align-items:end}
+.quran-controls .field{margin:0;min-width:0}.quran-controls input[type=range]{width:100%;accent-color:var(--accent,#c5a45b)}
+.input-with-icon{position:relative;display:flex;align-items:center}.input-with-icon>svg{position:absolute;right:13px;opacity:.6}.input-with-icon input{padding-right:40px;width:100%}
+.quran-surah-heading{text-align:center;padding:30px 18px;background:linear-gradient(145deg,rgba(194,160,91,.10),transparent 65%),var(--panel)}
+.quran-surah-heading h2{font-family:serif;font-size:34px;margin:8px 0}.quran-surah-heading p{opacity:.65;margin:0}.bismillah{font-family:serif;font-size:25px;margin-top:18px;color:var(--text)}
+.quran-text-panel{padding:clamp(18px,4vw,38px)}.quran-text{font-family:'Amiri','Noto Naskh Arabic','Traditional Arabic',serif;line-height:2.25;text-align:justify;overflow-wrap:anywhere}.ayah-inline{display:inline}.ayah-marker,.ayah-audio{display:inline-flex;vertical-align:middle;align-items:center;justify-content:center;border:1px solid var(--line);background:rgba(194,160,91,.10);color:var(--text);border-radius:50%;width:31px;height:31px;font-size:12px;margin:0 7px;cursor:pointer}.ayah-marker.is-bookmarked{background:rgba(194,160,91,.3);border-color:#c5a45b}.ayah-audio{width:27px;height:27px;opacity:.65}.quran-results-count{text-align:center;margin-top:24px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;opacity:.65}.quran-pager{display:flex;justify-content:space-between;gap:12px}.quran-pager button{display:flex;align-items:center;gap:7px}.backup-row{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:14px 0}.backup-row+.backup-row{border-top:1px solid var(--line)}.backup-row p{margin:5px 0 0;color:var(--muted);font-size:13px}.success-message{display:flex;align-items:center;gap:8px;padding:12px;border-radius:10px;color:#21865b;background:rgba(33,134,91,.10);font-size:14px}.notice-card a{display:inline-flex;align-items:center;gap:5px;margin-top:8px;color:var(--accent,#c5a45b);font-size:13px}
+@media(max-width:760px){.quran-controls{grid-template-columns:1fr}.quran-text{line-height:2.15}.quran-surah-heading h2{font-size:29px}.backup-row{align-items:flex-start;flex-direction:column}.backup-row .button{width:100%;justify-content:center}.quran-pager .button{font-size:12px;padding-inline:10px}}
+@media(max-width:380px){.quran-pager{flex-direction:column}.quran-pager .button{justify-content:center}}
