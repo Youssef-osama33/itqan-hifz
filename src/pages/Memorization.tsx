@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { BookPlus, Check, Trash2 } from 'lucide-react'
 import type { MemorizationEntry, MemorizationStatus } from '../types'
 import { SectionHeader } from '../components/SectionHeader'
+import { getSurahName, surahAyahCounts, surahNames } from '../data/surahs'
 
 interface MemorizationProps {
   entries: MemorizationEntry[]
@@ -25,8 +26,8 @@ export function Memorization({ entries, onAdd, onUpdate, onDelete }: Memorizatio
     const surah = Number(surahNumber)
     const start = Number(startAyah)
     const end = Number(endAyah)
-    if (!Number.isInteger(surah) || surah < 1 || surah > 114 || !Number.isInteger(start) || start < 1 || !Number.isInteger(end) || end < start) {
-      setError('راجع رقم السورة ونطاق الآيات. أدخل سورة من 1 إلى 114، واجعل نهاية المقطع أكبر من بدايته أو مساوية لها.')
+    if (!Number.isInteger(surah) || surah < 1 || surah > 114 || !Number.isInteger(start) || start < 1 || !Number.isInteger(end) || end < start || end > (surahAyahCounts[surah - 1] ?? 0)) {
+      setError(`راجع نطاق الآيات. سورة ${getSurahName(surah)} عدد آياتها ${surahAyahCounts[surah - 1] ?? 'غير معروف'} آية.`)
       return
     }
     onAdd({ surahNumber: surah, startAyah: start, endAyah: end, riwaya, status: 'learning', notes: notes.trim() })
@@ -41,7 +42,7 @@ export function Memorization({ entries, onAdd, onUpdate, onDelete }: Memorizatio
         <section className="surface-card form-card">
           <div className="card-heading"><span className="heading-icon"><BookPlus size={19} /></span><div><h3>إضافة مقطع جديد</h3><p>أدخل بيانات المقطع كما تلقيته من شيخك.</p></div></div>
           <form onSubmit={submit} className="form-grid">
-            <label className="field"><span>رقم السورة</span><input type="number" min="1" max="114" value={surahNumber} onChange={(e) => setSurahNumber(e.target.value)} required /><small>من 1 إلى 114</small></label>
+            <label className="field"><span>السورة</span><select value={surahNumber} onChange={(e) => { setSurahNumber(e.target.value); setEndAyah(String(Math.min(Number(endAyah), surahAyahCounts[Number(e.target.value) - 1]))) }}>{surahNames.map((name, index) => <option key={name} value={index + 1}>{index + 1}. {name}</option>)}</select><small>{surahAyahCounts[Number(surahNumber) - 1]} آية</small></label>
             <label className="field"><span>الرواية</span><select value={riwaya} onChange={(e) => setRiwaya(e.target.value)}><option>حفص عن عاصم</option><option>ورش عن نافع</option><option>قالون عن نافع</option><option>رواية أخرى — حدّدها في الملاحظات</option></select></label>
             <label className="field"><span>من الآية</span><input type="number" min="1" value={startAyah} onChange={(e) => setStartAyah(e.target.value)} required /></label>
             <label className="field"><span>إلى الآية</span><input type="number" min="1" value={endAyah} onChange={(e) => setEndAyah(e.target.value)} required /></label>
@@ -64,7 +65,7 @@ export function Memorization({ entries, onAdd, onUpdate, onDelete }: Memorizatio
       <section className="surface-card">
         <SectionHeader title="سجل المقاطع" description={`إجمالي المقاطع المسجلة: ${entries.length}`} />
         {entries.length ? <div className="table-wrap"><table className="data-table"><thead><tr><th>الموضع</th><th>الرواية</th><th>الحالة</th><th>المراجعات</th><th>الإجراء</th></tr></thead><tbody>
-          {entries.map((entry) => <tr key={entry.id}><td><strong>سورة رقم {entry.surahNumber}</strong><small className="table-sub">الآيات {entry.startAyah}–{entry.endAyah}</small></td><td>{entry.riwaya}</td><td><select className="table-select" value={entry.status} onChange={(e) => onUpdate(entry.id, { status: e.target.value as MemorizationStatus })}>{Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></td><td>{entry.reviewCount}</td><td><div className="table-actions"><button className="icon-button" title="تحديد كمتقن" onClick={() => onUpdate(entry.id, { status: 'mastered' })}><Check size={16}/></button><button className="icon-button danger-icon" title="حذف المقطع" onClick={() => { if (window.confirm('هل تريد حذف هذا المقطع من سجلك؟')) onDelete(entry.id) }}><Trash2 size={16}/></button></div></td></tr>)}
+          {entries.map((entry) => <tr key={entry.id}><td><strong>سورة {getSurahName(entry.surahNumber)}</strong><small className="table-sub">الآيات {entry.startAyah}–{entry.endAyah}</small></td><td>{entry.riwaya}</td><td><select className="table-select" value={entry.status} onChange={(e) => onUpdate(entry.id, { status: e.target.value as MemorizationStatus })}>{Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></td><td>{entry.reviewCount}</td><td><div className="table-actions"><button className="icon-button" title="تحديد كمتقن" onClick={() => onUpdate(entry.id, { status: 'mastered' })}><Check size={16}/></button><button className="icon-button danger-icon" title="حذف المقطع" onClick={() => { if (window.confirm('هل تريد حذف هذا المقطع من سجلك؟')) onDelete(entry.id) }}><Trash2 size={16}/></button></div></td></tr>)}
         </tbody></table></div> : <div className="empty-state"><span className="empty-icon"><BookPlus size={25}/></span><strong>لم تسجل أي مقاطع بعد</strong><p>ابدأ بإضافة أول مقطع حفظته.</p></div>}
       </section>
     </div>
