@@ -3,6 +3,7 @@ import type { MemorizationEntry, PageKey } from '../types'
 import { StatCard } from '../components/StatCard'
 import { SectionHeader } from '../components/SectionHeader'
 import { getDueEntries } from '../lib/storage'
+import { getSurahName } from '../data/surahs'
 
 interface DashboardProps {
   entries: MemorizationEntry[]
@@ -10,7 +11,7 @@ interface DashboardProps {
 }
 
 function surahLabel(number: number) {
-  return `السورة رقم ${number}`
+  return `سورة ${getSurahName(number)}`
 }
 
 export function Dashboard({ entries, onNavigate }: DashboardProps) {
