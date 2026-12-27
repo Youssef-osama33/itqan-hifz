@@ -357,3 +357,208 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .quran-text-panel{padding:clamp(18px,4vw,38px)}.quran-text{font-family:'Amiri','Noto Naskh Arabic','Traditional Arabic',serif;line-height:2.25;text-align:justify;overflow-wrap:anywhere}.ayah-inline{display:inline}.ayah-marker,.ayah-audio{display:inline-flex;vertical-align:middle;align-items:center;justify-content:center;border:1px solid var(--line);background:rgba(194,160,91,.10);color:var(--text);border-radius:50%;width:31px;height:31px;font-size:12px;margin:0 7px;cursor:pointer}.ayah-marker.is-bookmarked{background:rgba(194,160,91,.3);border-color:#c5a45b}.ayah-audio{width:27px;height:27px;opacity:.65}.quran-results-count{text-align:center;margin-top:24px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;opacity:.65}.quran-pager{display:flex;justify-content:space-between;gap:12px}.quran-pager button{display:flex;align-items:center;gap:7px}.backup-row{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:14px 0}.backup-row+.backup-row{border-top:1px solid var(--line)}.backup-row p{margin:5px 0 0;color:var(--muted);font-size:13px}.success-message{display:flex;align-items:center;gap:8px;padding:12px;border-radius:10px;color:#21865b;background:rgba(33,134,91,.10);font-size:14px}.notice-card a{display:inline-flex;align-items:center;gap:5px;margin-top:8px;color:var(--accent,#c5a45b);font-size:13px}
 @media(max-width:760px){.quran-controls{grid-template-columns:1fr}.quran-text{line-height:2.15}.quran-surah-heading h2{font-size:29px}.backup-row{align-items:flex-start;flex-direction:column}.backup-row .button{width:100%;justify-content:center}.quran-pager .button{font-size:12px;padding-inline:10px}}
 @media(max-width:380px){.quran-pager{flex-direction:column}.quran-pager .button{justify-content:center}}
+
+/* ===== Theme switch ===== */
+.mode-toggle {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--gold);
+  cursor: pointer;
+  border-radius: 999px;
+  padding: 8px 13px;
+  transition: background .2s ease, color .2s ease, border-color .2s ease;
+}
+
+.mode-toggle:hover {
+  background: var(--panel-soft);
+}
+
+.mode-toggle:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+/* ===== Light theme ===== */
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #f4f6f1;
+  --sidebar: #ffffff;
+  --panel: #ffffff;
+  --panel-soft: #edf3ec;
+  --line: rgba(38, 67, 49, .13);
+  --text: #20352a;
+  --muted: #718276;
+  --green: #39845e;
+  --green-strong: #28734f;
+  --gold: #a77d32;
+  --gold-soft: rgba(167, 125, 50, .12);
+  --danger: #b94e4e;
+
+  color: var(--text);
+  background: var(--bg);
+}
+
+:root[data-theme="light"] body {
+  color: var(--text);
+  background: radial-gradient(circle at 75% -20%, rgba(91, 153, 111, .10), transparent 34%), var(--bg);
+}
+
+:root[data-theme="light"] .sidebar {
+  background: linear-gradient(180deg, #ffffff 0%, #f7faf6 100%);
+}
+
+:root[data-theme="light"] .topbar {
+  background: rgba(255, 255, 255, .88);
+}
+
+:root[data-theme="light"] .brand-copy span,
+:root[data-theme="light"] .nav-label,
+:root[data-theme="light"] .breadcrumb,
+:root[data-theme="light"] .sidebar-version {
+  color: #78877b;
+}
+
+:root[data-theme="light"] .profile-mini {
+  background: #f4f7f2;
+}
+
+:root[data-theme="light"] .nav-item {
+  color: #52675a;
+}
+
+:root[data-theme="light"] .nav-item:hover {
+  color: #20352a;
+  background: #edf3ec;
+}
+
+:root[data-theme="light"] .nav-item.active {
+  color: #76551e;
+  background: linear-gradient(90deg, #f7eedb, #eaf3e9);
+  border-color: rgba(167, 125, 50, .22);
+}
+
+:root[data-theme="light"] .sidebar-quote {
+  background: linear-gradient(145deg, #fbf5e8, #edf5ed);
+}
+
+:root[data-theme="light"] .sidebar-quote p {
+  color: #43584a;
+}
+
+:root[data-theme="light"] .welcome-panel {
+  background: radial-gradient(circle at 15% 50%, rgba(167, 125, 50, .10), transparent 32%), linear-gradient(115deg, #e3f0e5, #f5f2e8 58%, #eaf2e9);
+}
+
+:root[data-theme="light"] .welcome-copy p {
+  color: #5d7464;
+}
+
+:root[data-theme="light"] .ornament-ring {
+  background: rgba(255, 255, 255, .35);
+}
+
+:root[data-theme="light"] .ornament-caption {
+  color: #8b6a2e;
+}
+
+:root[data-theme="light"] .stat-card,
+:root[data-theme="light"] .surface-card,
+:root[data-theme="light"] .settings-card,
+:root[data-theme="light"] .memorization-card,
+:root[data-theme="light"] .revision-card,
+:root[data-theme="light"] .qiraat-card,
+:root[data-theme="light"] .tajweed-card,
+:root[data-theme="light"] .audio-card,
+:root[data-theme="light"] .journey-card {
+  background: #ffffff;
+  color: var(--text);
+  border-color: var(--line);
+  box-shadow: 0 5px 20px rgba(37, 65, 44, .045);
+}
+
+:root[data-theme="light"] .stat-value {
+  color: #263b2e;
+}
+
+:root[data-theme="light"] .stat-title,
+:root[data-theme="light"] .stat-hint {
+  color: #718276;
+}
+
+:root[data-theme="light"] .button-secondary {
+  background: #f0f4ef;
+  color: #3f5747;
+  border-color: var(--line);
+}
+
+:root[data-theme="light"] input,
+:root[data-theme="light"] select,
+:root[data-theme="light"] textarea {
+  color: #263b2e;
+  background-color: #ffffff;
+  border-color: #d5dfd5;
+}
+
+:root[data-theme="light"] input::placeholder,
+:root[data-theme="light"] textarea::placeholder {
+  color: #87968a;
+}
+
+:root[data-theme="light"] .mode-toggle {
+  background: #fff8e9;
+  color: #876321;
+  border-color: rgba(167, 125, 50, .25);
+}
+
+:root[data-theme="light"] .mode-toggle:hover {
+  background: #f8efd9;
+}
+
+:root[data-theme="light"] .page-intro p,
+:root[data-theme="light"] .section-header p,
+:root[data-theme="light"] .settings-card p,
+:root[data-theme="light"] .app-footer {
+  color: #718276;
+}
+
+:root[data-theme="light"] .private-chip {
+  color: #347451;
+  background: #edf7ef;
+  border-color: #d7eadb;
+}
+
+:root[data-theme="light"] .note-strip {
+  background: #f0f6ee;
+  color: #526b57;
+  border-color: #dce9da;
+}
+
+:root[data-theme="light"] .danger-zone {
+  background: #fffafa;
+  border-color: #f0dada;
+}
+
+:root[data-theme="light"] .quran-reader,
+:root[data-theme="light"] .quran-page,
+:root[data-theme="light"] .ayah-card {
+  background: #fffdf6;
+  color: #27392d;
+  border-color: #e8dfca;
+}
+
+:root[data-theme="light"] .quran-reader * {
+  color: inherit;
+}
+
+:root[data-theme="light"] .mobile-backdrop {
+  background: rgba(20, 35, 25, .35);
+}
+
+:root[data-theme="light"] .icon-button {
+  color: #43584a;
+}
+
+:root[data-theme="light"] .empty-state {
+  color: #718276;
+}
