@@ -1,109 +1,71 @@
-
 import type { AppData, MemorizationEntry } from '../types'
 
 const STORAGE_KEY = 'quran-companion-data-v1'
-const BACKUP_APP = 'itqan-hifz'
-const BACKUP_VERSION = 1
-const MAX_BACKUP_BYTES = 5 * 1024 * 1024
+const initialData: AppData = { memorization: [], tajweedCompleted: [] }
 
-function emptyAppData(): AppData {
-  return { memorization: [], tajweedCompleted: [] }
+export function loadAppData(): AppData {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (!raw) return initialData
+
+    const parsed = JSON.parse(raw) as Partial<AppData>
+
+    return {
+      memorization: Array.isArray(parsed.memorization)
+        ? parsed.memorization.filter(isMemorizationEntry)
+        : [],
+      tajweedCompleted: Array.isArray(parsed.tajweedCompleted)
+        ? parsed.tajweedCompleted.filter((v): v is string => typeof v === 'string')
+        : [],
+    }
+  } catch {
+    return initialData
+  }
 }
 
-function isValidDate(value: unknown): value is string {
-  return typeof value === 'string' &&
-    value.trim().length > 0 &&
-    Number.isFinite(Date.parse(value))
-}
-
-export function isMemorizationEntry(value: unknown): value is MemorizationEntry {
+function isMemorizationEntry(value: unknown): value is MemorizationEntry {
   if (!value || typeof value !== 'object') return false
 
   const item = value as Partial<MemorizationEntry>
 
   return (
     typeof item.id === 'string' &&
-    item.id.trim().length > 0 &&
     Number.isInteger(item.surahNumber) &&
-    Number(item.surahNumber) >= 1 &&
-    Number(item.surahNumber) <= 114 &&
     Number.isInteger(item.startAyah) &&
-    Number(item.startAyah) >= 1 &&
     Number.isInteger(item.endAyah) &&
-    Number(item.endAyah) >= Number(item.startAyah) &&
-    Number(item.endAyah) <= 286 &&
     typeof item.riwaya === 'string' &&
-    item.riwaya.trim().length > 0 &&
     ['learning', 'review', 'mastered'].includes(item.status ?? '') &&
-    isValidDate(item.createdAt) &&
-    isValidDate(item.nextReviewAt) &&
+    typeof item.createdAt === 'string' &&
+    typeof item.nextReviewAt === 'string' &&
     Number.isInteger(item.reviewStep) &&
-    Number(item.reviewStep) >= 0 &&
-    Number(item.reviewStep) <= 4 &&
     Number.isInteger(item.reviewCount) &&
-    Number(item.reviewCount) >= 0 &&
     typeof item.notes === 'string'
   )
 }
 
-function normalizeAppData(value: unknown): AppData {
-  if (!value || typeof value !== 'object') return emptyAppData()
-
-  const candidate = value as Partial<AppData>
-
-  const memorization = Array.isArray(candidate.memorization)
-    ? candidate.memorization.filter(isMemorizationEntry)
-    : []
-
-  const tajweedCompleted = Array.isArray(candidate.tajweedCompleted)
-    ? candidate.tajweedCompleted.filter(
-        (item): item is string => typeof item === 'string'
-      )
-    : []
-
-  return {
-    memorization,
-    tajweedCompleted: [...new Set(tajweedCompleted)],
-  }
-}
-
-/**
- * نحتفظ بمفتاح التخزين القديم حتى تظل بياناتك السابقة متاحة.
- */
-export function loadAppData(): AppData {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-
-    if (!raw) return emptyAppData()
-
-    return normalizeAppData(JSON.parse(raw) as unknown)
-  } catch {
-    return emptyAppData()
-  }
-}
-
-export function saveAppData(data: AppData): boolean {
+export function saveAppData(data: AppData): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
-    return true
-  } catch (error) {
-    console.error('تعذر حفظ بيانات إتقان الحفظ محليًا:', error)
-    return false
+  } catch {
+    console.warn('تعذر حفظ البيانات محليًا. قد تكون مساحة المتصفح ممتلئة.')
   }
 }
 
 export function exportAppData(data: AppData): void {
-  const backup = {
-    app: BACKUP_APP,
-    version: BACKUP_VERSION,
-    memorization: data.memorization,
-    tajweedCompleted: data.tajweedCompleted,
-    exportedAt: new Date().toISOString(),
-  }
-
   const blob = new Blob(
-    [JSON.stringify(backup, null, 2)],
-    { type: 'application/json' }
+    [
+      JSON.stringify(
+        {
+          app: 'itqan-hifz',
+          version: 1,
+          ...data,
+          exportedAt: new Date().toISOString(),
+        },
+        null,
+        2,
+      ),
+    ],
+    { type: 'application/json' },
   )
 
   const url = URL.createObjectURL(blob)
@@ -120,55 +82,42 @@ export function exportAppData(data: AppData): void {
 }
 
 export async function importAppData(file: File): Promise<AppData> {
-  if (file.size > MAX_BACKUP_BYTES) {
+  if (file.size > 5 * 1024 * 1024) {
     throw new Error('حجم ملف النسخة الاحتياطية أكبر من 5 ميجابايت.')
   }
 
-  let parsed: unknown
-
-  try {
-    parsed = JSON.parse(await file.text()) as unknown
-  } catch {
-    throw new Error('الملف ليس JSON صالحًا أو أنه تالف.')
-  }
+  const parsed: unknown = JSON.parse(await file.text())
 
   if (!parsed || typeof parsed !== 'object') {
     throw new Error('ملف النسخة الاحتياطية غير صالح.')
   }
 
-  const candidate = parsed as Record<string, unknown>
+  const candidate = parsed as Partial<AppData>
 
   if (
-    candidate.app !== BACKUP_APP ||
-    candidate.version !== BACKUP_VERSION ||
     !Array.isArray(candidate.memorization) ||
     !Array.isArray(candidate.tajweedCompleted)
   ) {
-    throw new Error('صيغة النسخة الاحتياطية غير متوافقة مع إتقان الحفظ.')
+    throw new Error('الملف لا يحتوي على بيانات إتقان الحفظ المطلوبة.')
   }
 
-  if (!candidate.memorization.every(isMemorizationEntry)) {
-    throw new Error(
-      'تحتوي النسخة على سجل حفظ غير صالح. لم يتم تغيير بياناتك الحالية.'
-    )
+  const memorization = candidate.memorization.filter(isMemorizationEntry)
+  const tajweedCompleted = candidate.tajweedCompleted.filter(
+    (v): v is string => typeof v === 'string',
+  )
+
+  if (memorization.length !== candidate.memorization.length) {
+    throw new Error('بعض سجلات الحفظ تالفة أو غير متوافقة. لم يتم استيراد الملف.')
   }
 
-  if (!candidate.tajweedCompleted.every(
-    (item) => typeof item === 'string'
-  )) {
-    throw new Error(
-      'تحتوي النسخة على بيانات تجويد غير صالحة. لم يتم تغيير بياناتك الحالية.'
-    )
-  }
-
-  return normalizeAppData(candidate)
+  return { memorization, tajweedCompleted }
 }
 
 export function createMemorizationEntry(
   input: Omit<
     MemorizationEntry,
     'id' | 'createdAt' | 'nextReviewAt' | 'reviewStep' | 'reviewCount'
-  >
+  >,
 ): MemorizationEntry {
   const now = new Date()
   const tomorrow = new Date(now)
@@ -185,26 +134,21 @@ export function createMemorizationEntry(
   }
 }
 
-export function getDueEntries(
-  entries: MemorizationEntry[]
-): MemorizationEntry[] {
-  const now = Date.now()
+export function getDueEntries(entries: MemorizationEntry[]): MemorizationEntry[] {
+  const now = new Date()
 
   return entries.filter(
     (entry) =>
       entry.status !== 'mastered' &&
-      Date.parse(entry.nextReviewAt) <= now
+      new Date(entry.nextReviewAt) <= now,
   )
 }
 
-export function completeReview(
-  entry: MemorizationEntry
-): MemorizationEntry {
+export function completeReview(entry: MemorizationEntry): MemorizationEntry {
   const intervalsInDays = [1, 3, 7, 14, 30]
-
   const nextStep = Math.min(
     entry.reviewStep + 1,
-    intervalsInDays.length - 1
+    intervalsInDays.length - 1,
   )
 
   const nextDate = new Date()
