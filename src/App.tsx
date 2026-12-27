@@ -1,5 +1,6 @@
+
 import { useEffect, useMemo, useState } from 'react'
-import { BookOpen, ChevronLeft, Menu, Moon, Sparkles, X } from 'lucide-react'
+import { BookOpen, ChevronLeft, Menu, Moon, Sun, Sparkles, X } from 'lucide-react'
 import { navigation, pageDescriptions, pageTitles } from './data/navigation'
 import type { AppData, MemorizationEntry, PageKey } from './types'
 import { loadAppData, saveAppData, createMemorizationEntry, completeReview } from './lib/storage'
@@ -12,19 +13,41 @@ import { Tajweed } from './pages/Tajweed'
 import { Audio } from './pages/Audio'
 import { Settings } from './pages/Settings'
 
+type Theme = 'dark' | 'light'
+
 function getPageFromHash(): PageKey {
   const value = window.location.hash.replace('#', '') as PageKey
   return navigation.some((item) => item.key === value) ? value : 'dashboard'
+}
+
+function getSavedTheme(): Theme {
+  try {
+    return localStorage.getItem('itqan-hifz-theme') === 'light' ? 'light' : 'dark'
+  } catch {
+    return 'dark'
+  }
 }
 
 export default function App() {
   const [page, setPage] = useState<PageKey>(getPageFromHash)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [data, setData] = useState<AppData>(loadAppData)
+  const [theme, setTheme] = useState<Theme>(getSavedTheme)
 
   useEffect(() => {
     saveAppData(data)
   }, [data])
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    document.documentElement.style.colorScheme = theme
+
+    try {
+      localStorage.setItem('itqan-hifz-theme', theme)
+    } catch {
+      // يعمل التطبيق حتى لو كان التخزين المحلي غير متاح.
+    }
+  }, [theme])
 
   useEffect(() => {
     const onHashChange = () => setPage(getPageFromHash())
@@ -93,11 +116,7 @@ export default function App() {
   }
 
   function resetData() {
-    const clean: AppData = {
-      memorization: [],
-      tajweedCompleted: [],
-    }
-    setData(clean)
+    setData({ memorization: [], tajweedCompleted: [] })
   }
 
   return (
@@ -112,15 +131,11 @@ export default function App() {
 
       <aside className={`sidebar ${sidebarOpen ? 'sidebar-open' : ''}`}>
         <div className="brand-row">
-          <div className="brand-mark">
-            <BookOpen size={23} />
-          </div>
-
+          <div className="brand-mark"><BookOpen size={23} /></div>
           <div className="brand-copy">
             <strong>رفيق القرآن</strong>
             <span>QURAN COMPANION</span>
           </div>
-
           <button
             className="sidebar-close icon-button"
             aria-label="إغلاق القائمة"
@@ -139,11 +154,9 @@ export default function App() {
         </div>
 
         <div className="nav-label">القائمة الرئيسية</div>
-
         <nav className="side-nav" aria-label="التنقل الرئيسي">
           {navigation.map((item) => {
             const Icon = item.icon
-
             return (
               <button
                 key={item.key}
@@ -152,9 +165,7 @@ export default function App() {
               >
                 <Icon size={19} strokeWidth={1.8} />
                 <span>{item.label}</span>
-                {page === item.key && (
-                  <ChevronLeft className="nav-chevron" size={16} />
-                )}
+                {page === item.key && <ChevronLeft className="nav-chevron" size={16} />}
               </button>
             )
           })}
@@ -166,7 +177,6 @@ export default function App() {
             <p>«خيركم من تعلم القرآن وعلمه»</p>
             <small>اجعل القليل الدائم صاحبك.</small>
           </div>
-
           <div className="sidebar-version">
             <span className="online-dot" />
             نسخة شخصية · إصدار 0.2
@@ -184,12 +194,9 @@ export default function App() {
             >
               <Menu size={21} />
             </button>
-
             <div>
               <div className="breadcrumb">
-                رفيق القرآن
-                <ChevronLeft size={13} />
-                <span>{pageTitles[page]}</span>
+                رفيق القرآن <ChevronLeft size={13} /> <span>{pageTitles[page]}</span>
               </div>
               <h1>{pageTitles[page]}</h1>
             </div>
@@ -200,34 +207,29 @@ export default function App() {
               <span className="today-dot" />
               {todayLabel}
             </div>
-
             <span className="topbar-divider" />
 
-            <div className="mode-chip">
-              <Moon size={16} />
-              الوضع الليلي
-            </div>
+            <button
+              type="button"
+              className="mode-chip mode-toggle"
+              onClick={() => setTheme((current) => current === 'dark' ? 'light' : 'dark')}
+              aria-label={theme === 'dark' ? 'تفعيل الوضع الصباحي' : 'تفعيل الوضع الليلي'}
+              title={theme === 'dark' ? 'تفعيل الوضع الصباحي' : 'تفعيل الوضع الليلي'}
+            >
+              {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+              <span>{theme === 'dark' ? 'الوضع الصباحي' : 'الوضع الليلي'}</span>
+            </button>
           </div>
         </header>
 
         <div className="page-intro">
           <p>{pageDescriptions[page]}</p>
-          <span className="private-chip">
-            <span />
-            مساحة خاصة
-          </span>
+          <span className="private-chip"><span /> مساحة خاصة</span>
         </div>
 
         <div className="content-area">
-          {page === 'dashboard' && (
-            <Dashboard
-              entries={data.memorization}
-              onNavigate={navigate}
-            />
-          )}
-
+          {page === 'dashboard' && <Dashboard entries={data.memorization} onNavigate={navigate} />}
           {page === 'quran' && <Quran />}
-
           {page === 'memorization' && (
             <Memorization
               entries={data.memorization}
@@ -236,31 +238,16 @@ export default function App() {
               onDelete={deleteMemorization}
             />
           )}
-
           {page === 'revision' && (
-            <Revision
-              entries={data.memorization}
-              onReview={reviewMemorization}
-            />
+            <Revision entries={data.memorization} onReview={reviewMemorization} />
           )}
-
           {page === 'qiraat' && <Qiraat />}
-
           {page === 'tajweed' && (
-            <Tajweed
-              completed={data.tajweedCompleted}
-              onToggle={toggleTajweed}
-            />
+            <Tajweed completed={data.tajweedCompleted} onToggle={toggleTajweed} />
           )}
-
           {page === 'audio' && <Audio />}
-
           {page === 'settings' && (
-            <Settings
-              data={data}
-              onReset={resetData}
-              onImport={setData}
-            />
+            <Settings data={data} onReset={resetData} onImport={setData} />
           )}
         </div>
 
