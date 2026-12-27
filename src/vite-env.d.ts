@@ -8,7 +8,6 @@ interface ImportMeta {
   readonly env: ImportMetaEnv
 }
 
-
 declare module '@quran-lab/tajweedformer' {
   export const TajweedClient: {
     create(options: { key: string }): Promise<{
