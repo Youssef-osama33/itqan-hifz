@@ -1,4 +1,3 @@
-
 import { useState } from 'react'
 import {
   Activity,
@@ -17,7 +16,6 @@ import { SectionHeader } from '../components/SectionHeader'
 
 const MODEL_URL = 'https://huggingface.co/Quran-Lab/tajweedformer-v4'
 const SDK_GUIDE_URL = 'https://sdk.quranlab.ai/docs/quickstart/web'
-const MODEL_READY_KEY = 'itqan_tajweed_model_ready_v1'
 
 type ListenStatus = 'idle' | 'loading' | 'listening' | 'done' | 'error'
 
@@ -41,47 +39,6 @@ interface TajweedChunk {
   decoded: DecodedOutput
 }
 
-interface TajweedModel {
-  listen(options: { endOnSilenceMs: number }): Promise<{
-    chunks: AsyncIterable<unknown>
-  }>
-}
-
-// الاحتفاظ بالمحرك في الذاكرة وإعادة استخدامه خلال جلسة الصفحة.
-let cachedModelPromise: Promise<TajweedModel> | null = null
-
-function getTajweedModel(key: string): Promise<TajweedModel> {
-  if (!cachedModelPromise) {
-    cachedModelPromise = (async () => {
-      const { TajweedClient } = await import('@quran-lab/tajweedformer')
-      const client = await TajweedClient.create({ key })
-      const model = await client.model()
-      return model as TajweedModel
-    })().catch((error) => {
-      cachedModelPromise = null
-      throw error
-    })
-  }
-
-  return cachedModelPromise
-}
-
-function hasLoadedModelBefore(): boolean {
-  try {
-    return localStorage.getItem(MODEL_READY_KEY) === 'true'
-  } catch {
-    return false
-  }
-}
-
-function markModelAsReady(): void {
-  try {
-    localStorage.setItem(MODEL_READY_KEY, 'true')
-  } catch {
-    // عدم توفر التخزين المحلي لا يمنع تشغيل التسميع.
-  }
-}
-
 export function Audio() {
   const [status, setStatus] = useState<ListenStatus>('idle')
   const [heardText, setHeardText] = useState('')
@@ -102,13 +59,13 @@ export function Audio() {
     setCopied(false)
 
     if (!key) {
-      setError('مفتاح Quran Lab غير مضبوط بعد. راجع إعدادات GitHub Secrets.')
+      setError('مفتاح Quran Lab غير مضبوط بعد. اتبع خطوات التفعيل أدناه، ثم أعد تشغيل الموقع.')
       setStatus('error')
       return
     }
 
     if (!isSecureContext) {
-      setError('يلزم تشغيل الموقع على HTTPS أو localhost حتى يسمح المتصفح باستخدام الميكروفون.')
+      setError('يلزم تشغيل الموقع على localhost أو HTTPS حتى يسمح المتصفح باستخدام الميكروفون.')
       setStatus('error')
       return
     }
@@ -121,51 +78,26 @@ export function Audio() {
 
     try {
       setStatus('loading')
+      setNotice('جارٍ تهيئة المحرك. في أول مرة قد يُنزّل النموذج نحو 57 ميجابايت، ثم يُخزَّن في المتصفح.')
 
-      const firstInitialization = !cachedModelPromise && !hasLoadedModelBefore()
-
-      setNotice(
-        firstInitialization
-          ? 'جارٍ تجهيز المحرك لأول مرة. قد يحتاج النموذج إلى تحميل ملفاته، وسيستفيد المتصفح من النسخة المخزنة لاحقًا.'
-          : 'جارٍ تجهيز جلسة التسميع...'
-      )
-
-      const model = await getTajweedModel(key)
-      markModelAsReady()
+      const { TajweedClient } = await import('@quran-lab/tajweedformer')
+      const client = await TajweedClient.create({ key })
+      const model = await client.model()
 
       setStatus('listening')
       setNotice('الميكروفون يعمل. ابدأ التلاوة، ثم اصمت قليلًا لإنهاء المقطع تلقائيًا.')
 
       const session = await model.listen({ endOnSilenceMs: 1600 })
 
-      let finalText = ''
-      let finalTokens: TajweedToken[] = []
-
       for await (const rawChunk of session.chunks) {
         const chunk = rawChunk as TajweedChunk
         const decoded = chunk.decoded
 
-        if (typeof decoded.text === 'string') {
-          finalText = decoded.text
-        }
-
-        if (Array.isArray(decoded.tokens)) {
-          finalTokens = decoded.tokens
-        }
-
+        if (typeof decoded.text === 'string') setHeardText(decoded.text)
+        if (Array.isArray(decoded.tokens)) setTokens(decoded.tokens)
         if (decoded.isFinal) break
       }
 
-      if (!finalText.trim() && finalTokens.length === 0) {
-        setHeardText('')
-        setTokens([])
-        setStatus('idle')
-        setNotice('لم يتم الحصول على نتيجة واضحة. تأكد من التحدث أو التلاوة بالقرب من الميكروفون، ثم حاول مرة أخرى.')
-        return
-      }
-
-      setHeardText(finalText)
-      setTokens(finalTokens)
       setStatus('done')
       setNotice('انتهى التحليل. راجع المخرجات مع المصحف وشيخك؛ هذه إشارات آلية مساعدة وليست حكمًا على صحة التلاوة.')
     } catch (caught) {
@@ -178,13 +110,10 @@ export function Audio() {
   async function copyOutput() {
     const output = [
       heardText,
-      ...tokens.map(
-        (token) =>
-          `${token.name} — ${token.firstMs}ms — ${(token.confidence * 100).toFixed(1)}%`
+      ...tokens.map((token) =>
+        `${token.name} — ${token.firstMs}ms — ${(token.confidence * 100).toFixed(1)}%`
       ),
-    ]
-      .filter(Boolean)
-      .join('\n')
+    ].filter(Boolean).join('\n')
 
     try {
       await navigator.clipboard.writeText(output)
@@ -195,11 +124,7 @@ export function Audio() {
   }
 
   const averageConfidence = tokens.length
-    ? Math.round(
-        (tokens.reduce((sum, token) => sum + token.confidence, 0) /
-          tokens.length) *
-          100
-      )
+    ? Math.round(tokens.reduce((sum, token) => sum + token.confidence, 0) / tokens.length * 100)
     : 0
 
   return (
@@ -228,7 +153,7 @@ export function Audio() {
             {status === 'listening'
               ? 'تحدث بوضوح، ثم توقف لنحو ثانية ونصف حتى ينهي النموذج المقطع.'
               : status === 'loading'
-                ? 'جارٍ تجهيز المحرك وجلسة التسجيل.'
+                ? 'قد يستغرق أول تحميل وقتًا أطول؛ التحميلات اللاحقة تستفيد من التخزين المؤقت.'
                 : 'النموذج يعمل على جهازك من خلال SDK الرسمي لـ Quran Lab.'}
           </p>
         </div>
@@ -237,20 +162,18 @@ export function Audio() {
 
       <section className="surface-card recorder-card tajweedformer-recorder">
         <div className={`record-orb ${status === 'listening' ? 'is-recording' : ''}`}>
-          {status === 'loading' ? (
-            <LoaderCircle size={38} className="spin-icon" />
-          ) : status === 'done' ? (
-            <CheckCircle2 size={38} />
-          ) : (
-            <AudioLines size={38} />
-          )}
+          {status === 'loading'
+            ? <LoaderCircle size={38} className="spin-icon" />
+            : status === 'done'
+              ? <CheckCircle2 size={38} />
+              : <AudioLines size={38} />}
         </div>
 
         <div className="record-status tajweedformer-status">
           {status === 'listening'
             ? 'جارٍ الاستماع إلى التلاوة'
             : status === 'loading'
-              ? 'تهيئة المحرك'
+              ? 'تهيئة المحرك وتحميل النموذج'
               : status === 'done'
                 ? 'اكتمل تحليل المقطع'
                 : 'التسميع متاح عند طلبك'}
@@ -261,25 +184,16 @@ export function Audio() {
           onClick={startListening}
           disabled={status === 'loading' || status === 'listening'}
         >
-          {status === 'loading' ? (
-            <LoaderCircle size={17} className="spin-icon" />
-          ) : (
-            <Mic size={17} />
-          )}
+          {status === 'loading' ? <LoaderCircle size={17} className="spin-icon" /> : <Mic size={17} />}
           {status === 'loading'
-            ? 'جارٍ التجهيز...'
+            ? 'جارٍ التحميل...'
             : status === 'listening'
               ? 'استمع الآن...'
               : 'ابدأ التسميع'}
         </button>
 
         {notice && <p className="audio-feedback">{notice}</p>}
-        {error && (
-          <div className="form-error recorder-error">
-            <CircleAlert size={16} />
-            {error}
-          </div>
-        )}
+        {error && <div className="form-error recorder-error"><CircleAlert size={16} />{error}</div>}
       </section>
 
       <section className="surface-card audio-upload-card">
@@ -332,18 +246,9 @@ export function Audio() {
           {tokens.length > 0 && (
             <>
               <div className="audio-metrics">
-                <div>
-                  <span>الأصوات المرصودة</span>
-                  <strong>{tokens.length}</strong>
-                </div>
-                <div>
-                  <span>متوسط الثقة</span>
-                  <strong>{averageConfidence}%</strong>
-                </div>
-                <div>
-                  <span>آخر صوت مستقر</span>
-                  <strong>{tokens[tokens.length - 1]?.name ?? '—'}</strong>
-                </div>
+                <div><span>الأصوات المرصودة</span><strong>{tokens.length}</strong></div>
+                <div><span>متوسط الثقة</span><strong>{averageConfidence}%</strong></div>
+                <div><span>آخر صوت مستقر</span><strong>{tokens[tokens.length - 1]?.name ?? '—'}</strong></div>
               </div>
 
               <div className="token-list">
@@ -370,18 +275,10 @@ export function Audio() {
         </div>
 
         <ol className="setup-steps">
-          <li>
-            افتح <a href="https://sdk.quranlab.ai/" target="_blank" rel="noreferrer">بوابة Quran Lab</a> وسجّل الدخول بحساب Hugging Face.
-          </li>
-          <li>
-            اطلب الوصول إلى TajweedFormer V4، واقرأ واقبل <a href="https://sdk.quranlab.ai/licence" target="_blank" rel="noreferrer">رخصة NPL-1.3</a>، ثم أنشئ Web Key.
-          </li>
-          <li>
-            للموقع المنشور، أضف المفتاح في GitHub من Settings ثم Secrets and variables ثم Actions باسم <code>VITE_QURANLAB_KEY</code>.
-          </li>
-          <li>
-            تأكد أن ملف النشر يمرر السر إلى أمر البناء، ثم شغّل GitHub Actions. للتطوير المحلي استخدم ملف <code>.env.local</code> ومفتاح تطوير مخصصًا لـ <code>http://localhost:5173</code>.
-          </li>
+          <li>افتح <a href="https://sdk.quranlab.ai/" target="_blank" rel="noreferrer">بوابة Quran Lab</a> وسجّل الدخول بحساب Hugging Face.</li>
+          <li>اطلب الوصول إلى TajweedFormer V4، واقرأ واقبل <a href="https://sdk.quranlab.ai/licence" target="_blank" rel="noreferrer">رخصة NPL-1.3</a>، ثم أنشئ Web Key.</li>
+          <li>انسخ ملف <code>.env.example</code> إلى <code>.env.local</code>، وضع المفتاح في <code>VITE_QURANLAB_KEY</code>.</li>
+          <li>أعد تشغيل الموقع. أثناء التطوير أضف الأصل <code>http://localhost:5173</code> إلى إعدادات المفتاح.</li>
         </ol>
 
         <div className="setup-links">
@@ -399,7 +296,10 @@ export function Audio() {
         <div>
           <strong>حدود النموذج والقراءات</strong>
           <p>
-            هذا الإصدار مخصص لرواية حفص عن عاصم، ولا يجوز استخدام مخرجاته لتقييم ورش أو قالون أو بقية الروايات. النموذج يعرض ما سمعه ومؤشرات صوتية؛ لا يصدر حكمًا دينيًا ولا يثبت صحة التلاوة. بعض مؤشرات الشدة والقلقلة والغنة غير مفعّلة أو تجريبية وفق بطاقة النموذج. اعرض ملاحظاتك على شيخ متقن.
+            هذا الإصدار مخصص لرواية حفص عن عاصم، ولا يجوز استخدام مخرجاته لتقييم ورش أو قالون أو بقية الروايات.
+            النموذج يعرض ما سمعه ومؤشرات صوتية؛ لا يصدر حكمًا دينيًا ولا يثبت صحة التلاوة.
+            بعض مؤشرات الشدة والقلقلة والغنة غير مفعّلة أو تجريبية وفق بطاقة النموذج.
+            اعرض ملاحظاتك على شيخ متقن.
           </p>
         </div>
       </div>
@@ -407,7 +307,8 @@ export function Audio() {
       <div className="note-strip">
         <Volume2 size={17} />
         <span>
-          وفق وثائق Quran Lab، يجري الاستدلال على الجهاز بعد تحميل المحرك، ولا تُشارك التسجيلات مع Quran Lab إلا بموافقة المستخدم من خلال آلية المشاركة في SDK. رخصة NPL-1.3 تقيد تشغيله كخدمة مستضافة للآخرين وتمنع بيع الميزة؛ راجعها قبل نشر الموقع للعامة.
+          وفق وثائق Quran Lab، يجري الاستدلال على الجهاز بعد تحميل المحرك، ولا تُشارك التسجيلات مع Quran Lab إلا بموافقة المستخدم من خلال آلية المشاركة في SDK.
+          رخصة NPL-1.3 تقيد تشغيله كخدمة مستضافة للآخرين وتمنع بيع الميزة؛ راجعها قبل نشر الموقع للعامة.
         </span>
       </div>
     </div>
