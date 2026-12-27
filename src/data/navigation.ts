@@ -3,7 +3,6 @@ import {
   BookMarked,
   BookOpen,
   Brain,
-  ChartNoAxesCombined,
   GraduationCap,
   LayoutDashboard,
   Repeat2,
