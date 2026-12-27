@@ -105,19 +105,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .empty-state { min-height: 190px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: var(--muted); gap: 7px; padding: 20px; }
 .empty-state strong { font-size: 14px; color: #dce7df; }
 .empty-state p { font-size: 12px; margin: 0 0 6px; max-width: 380px; line-height: 1.8; }
-.compact-empty { min-height: 145px; }
-.empty-icon { width: 43px; height: 43px; display: grid; place-items: center; border-radius: 14px; color: var(--gold); background: var(--gold-soft); margin-bottom: 4px; }
-.entry-list { display: grid; }
-.entry-row { display: flex; align-items: center; gap: 11px; padding: 11px 0; border-bottom: 1px solid rgba(188,211,192,.07); }
-.entry-row:last-child { border-bottom: 0; }
-.entry-leading { width: 31px; height: 31px; flex: 0 0 auto; display: grid; place-items: center; color: #9dbaaa; background: rgba(100,181,141,.09); border-radius: 9px; }
-.entry-main { display: grid; gap: 2px; min-width: 0; flex: 1; }
-.entry-main strong { font-size: 12px; font-weight: 600; }
-.entry-main span { color: var(--muted); font-size: 11px; }
-.status-pill { display: inline-flex; align-items: center; border-radius: 999px; padding: 4px 8px; font-size: 10px; white-space: nowrap; }
-.status-learning { color: #e0c27f; background: rgba(213,180,108,.1); }
-.status-review { color: #83b7d1; background: rgba(108,158,186,.11); }
-.status-mastered { color: #83c49e; background: rgba(78,172,125,.11); }
+.compact-empty { min-height: 140px; }
+.empty-icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 14px; color: var(--gold); background: var(--gold-soft); margin-bottom: 5px; }
 .journey-card { padding-bottom: 14px; }
 .journey-step { display: flex; align-items: center; gap: 10px; padding: 10px 0; position: relative; border-bottom: 1px solid rgba(188,211,192,.06); }
 .journey-step:last-child { border: 0; }
