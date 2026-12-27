@@ -12,7 +12,9 @@ export function StatCard({ title, value, hint, icon: Icon, accent = 'green' }: S
   return (
     <article className={`stat-card accent-${accent}`}>
       <div className="stat-card-top">
-        <span className="stat-icon"><Icon size={19} strokeWidth={1.8} /></span>
+        <span className="stat-icon">
+          <Icon size={19} strokeWidth={1.8} />
+        </span>
         <span className="stat-hint">{hint}</span>
       </div>
       <div className="stat-value">{value}</div>
